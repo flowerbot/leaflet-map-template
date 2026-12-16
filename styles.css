@@ -293,6 +293,19 @@ body {
     font-weight: normal;
 }
 
+/* Select all matching search results */
+
+.search-all-results {
+    background: #e8edf1;
+    color: #345b78;
+    font-weight: bold;
+    border-bottom: 1px solid #bbb;
+}
+
+.search-all-results:hover {
+    background: #d4e2ec;
+}
+
 .feedback-panel {
   position: absolute;
   top: 75px;

@@ -422,6 +422,7 @@ function indexSearchableFeature(feature, layer, layerConfig) {
   searchableFeatures.push({
     layerId: layerConfig.id,
     layerName: layerConfig.name,
+    classificationField: layerConfig.classification?.field,
     layer: layer,
     properties: properties,
     fields: fields,
@@ -842,7 +843,6 @@ async function loadAdditionalLayers() {
 
   legendDragHandle.textContent = "⠿";
   legendDragHandle.title = "Drag legend";
-
 
   legendToolbar.appendChild(legendToolbarLabel);
   legendToolbar.appendChild(legendDragHandle);
@@ -1475,6 +1475,60 @@ function highlightLegendCategory(layerId, categoryName) {
 // Searchable features
 const searchableFeatures = [];
 
+// Temporary highlighting for search results
+const searchHighlightLayer = L.featureGroup().addTo(map);
+
+// Clear search highlighting
+function clearSearchSelection() {
+  searchHighlightLayer.clearLayers();
+}
+
+function highlightSearchMatches(matches) {
+  // Remove previous search highlighting
+  searchHighlightLayer.clearLayers();
+
+  matches.forEach((item) => {
+    // Copy the feature geometry without changing
+    // the original classified layer
+    const geometry = item.layer.toGeoJSON();
+
+    const highlight = L.geoJSON(geometry, {
+      // Highlight lines and polygon outlines
+      style: {
+        color: "#FF00FF",
+        weight: 7,
+        opacity: 0.7,
+        fillOpacity: 0,
+      },
+
+      // Highlight point features
+      pointToLayer: function (feature, latlng) {
+        return L.circleMarker(latlng, {
+          radius: 10,
+          color: "#FF00FF",
+          weight: 3,
+          fillOpacity: 0,
+        });
+      },
+
+      // Don't intercept map interactions
+      interactive: false,
+    });
+
+    searchHighlightLayer.addLayer(highlight);
+  });
+
+  // Zoom to the combined extent
+  const bounds = searchHighlightLayer.getBounds();
+
+  if (bounds.isValid()) {
+    map.fitBounds(bounds, {
+      padding: [40, 40],
+      maxZoom: 17,
+    });
+  }
+}
+
 const searchInput = document.getElementById("feature-search-input");
 const searchResults = document.getElementById("feature-search-results");
 
@@ -1483,11 +1537,18 @@ function updateFeatureSearch() {
 
   searchResults.replaceChildren();
 
+  // Clear highlighting when the search changes
+  searchHighlightLayer.clearLayers();
+
   if (!query) return;
 
-  const matches = searchableFeatures
-    .filter((item) => item.searchText.includes(query))
-    .slice(0, 20);
+  // Find all matching features
+  const allMatches = searchableFeatures.filter((item) =>
+    item.searchText.includes(query),
+  );
+
+  // Limit the individual results displayed
+  const matches = allMatches.slice(0, 20);
 
   if (matches.length === 0) {
     const message = document.createElement("div");
@@ -1497,10 +1558,57 @@ function updateFeatureSearch() {
     return;
   }
 
+  // Option to select and zoom to all matching features
+  if (allMatches.length > 1) {
+    const allButton = document.createElement("button");
+
+    allButton.type = "button";
+    allButton.className = "feature-search-result search-all-results";
+
+    allButton.textContent = `All matching features (${allMatches.length})`;
+
+    allButton.addEventListener("click", function (e) {
+      L.DomEvent.stop(e);
+
+      highlightSearchMatches(allMatches);
+
+      // Close the search results list
+      searchResults.replaceChildren();
+    });
+
+    searchResults.appendChild(allButton);
+
+    const clearButton = document.createElement("button");
+
+    clearButton.type = "button";
+    clearButton.className = "feature-search-result";
+    clearButton.textContent = "Clear selection";
+
+    clearButton.addEventListener("click", function (e) {
+      L.DomEvent.stop(e);
+
+      clearSearchSelection();
+      searchResults.replaceChildren();
+    });
+
+    searchResults.appendChild(clearButton);
+  }
+
   matches.forEach((item) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "feature-search-result";
+
+    // Show the feature's classification on hover
+if (item.classificationField) {
+    const classification = String(
+        item.properties[item.classificationField] ?? ""
+    ).trim();
+
+    if (classification) {
+        button.title = classification;
+    }
+}
 
     // Display the configured search values
     const description = item.values.filter((value) => value !== "").join(" | ");
@@ -1512,7 +1620,6 @@ function updateFeatureSearch() {
     layerLabel.textContent = `(${item.layerName})`;
 
     button.appendChild(layerLabel);
-
 
     button.addEventListener("click", () => {
       // Handle lines and polygons
