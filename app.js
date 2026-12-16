@@ -1505,7 +1505,14 @@ function updateFeatureSearch() {
     // Display the configured search values
     const description = item.values.filter((value) => value !== "").join(" | ");
 
-    button.textContent = `${description} (${item.layerName})`;
+    button.appendChild(document.createTextNode(description + " "));
+
+    const layerLabel = document.createElement("span");
+    layerLabel.className = "search-layer-name";
+    layerLabel.textContent = `(${item.layerName})`;
+
+    button.appendChild(layerLabel);
+
 
     button.addEventListener("click", () => {
       // Handle lines and polygons
