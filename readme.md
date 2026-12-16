@@ -23,6 +23,12 @@ to create your own mapping application.
   without conflicts between identical category names.
 
 
+### Legend controls
+
+The toolbar can hide or show the overall legend and restore its default layout. When enabled for a layer, its title and categorical legend groups can be collapsed independently. The overall state is saved in browser `localStorage`; individual layer and group states are saved when that layer is configured to remember them. **Restore defaults** expands the current legend and clears its saved collapse preferences without changing map settings.
+
+Legend controls are configurable. See the [Layer Configuration Guide](LAYERS_CONFIG_GUIDE.md) for details.
+
 ### Configuration
 
 ### Application Files
@@ -140,7 +146,7 @@ After starting or deploying the application, confirm that:
 - The selected Esri or OpenStreetMap basemap loads correctly.
 - Configured GeoJSON layers appear with the expected styling.
 - Legends, classification groups and guidance links work.
-- The legend can be expanded, collapsed and repositioned.
+- The overall legend, layer titles and categorical groups collapse and restore as expected.
 - Feature search, popups and legend highlighting work.
 - The feedback form opens and populates configured feature attributes.
 - Feedback submissions are saved when a compatible service is available.

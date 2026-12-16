@@ -239,6 +239,76 @@ body {
 }
 
 
+/* Optional collapsible layer headings */
+
+.legend-collapsible-heading {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-collapsible-heading::before {
+  content: "▾";
+  font-size: 13px;
+  color: #345b78;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.legend-collapsible-heading.is-collapsed::before {
+  content: "▸";
+}
+
+.legend-collapsible-heading:hover {
+  color: #0078d4;
+}
+
+.legend-collapsible-heading:focus-visible {
+  outline: 2px solid #0078d4;
+  outline-offset: 2px;
+}
+
+/* Ensure collapsed content stays hidden */
+.legend-layer-content[hidden] {
+  display: none;
+}
+
+/* Optional collapsible legend groups */
+
+.legend-collapsible-group {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-collapsible-group::before {
+  content: "▾";
+  font-size: 12px;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.legend-collapsible-group.is-collapsed::before {
+  content: "▸";
+}
+
+.legend-collapsible-group:hover {
+  color: #0078d4;
+}
+
+.legend-collapsible-group:focus-visible {
+  outline: 2px solid #0078d4;
+  outline-offset: 2px;
+}
+
+.legend-group-content[hidden] {
+  display: none;
+}
+
 #feature-search {
   position: absolute;
   top: 10px;

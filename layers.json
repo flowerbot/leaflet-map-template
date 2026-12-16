@@ -12,6 +12,7 @@
         "values": ["map extent"]
       },
 
+      
       "classification": {
         "field": "DORAS_Typology",
         "catalogue": "data/DORAS_Typologies.json",
@@ -40,6 +41,7 @@
       "legend": {
         "enabled": true,
         "title": "DORAS Typologies",
+        "collapsibleTitle": true,
         "mode": "categorical",
         "groupField": "StreetEnvironment",
         "labelField": "Value",
@@ -48,7 +50,8 @@
         "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
         "guidancePageField": "GuidancePage",
         "guidanceTextField": "Guidance",
-        "collapsibleGroups": false
+        "collapsibleGroups": true,
+        "rememberState": true
       },
 
       "popup": [

@@ -174,19 +174,25 @@ The symbol uses the layer's `style.color` and `style.weight`.
 ### Categorical legend
 
 ```json
-"legend": {
-  "enabled": true,
-  "title": "Road typologies",
-  "mode": "categorical",
-  "groupField": "StreetEnvironment",
-  "labelField": "Value",
-  "colourField": "HexColour",
-  "sortField": "SortOrder",
-  "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
-  "guidancePageField": "GuidancePage",
-  "guidanceTextField": "Guidance"
-}
+  "legend": {
+        "enabled": true,
+        "title": "DORAS Typologies",
+        "collapsibleTitle": true,
+        "mode": "categorical",
+        "groupField": "StreetEnvironment",
+        "labelField": "Value",
+        "colourField": "HexColour",
+        "sortField": "SortOrder",
+        "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
+        "guidancePageField": "GuidancePage",
+        "guidanceTextField": "Guidance",
+        "collapsibleGroups": true,
+        "rememberState": true
+      },
+
 ```
+
+For the complete working layer and catalogue configuration, see [`layers.json`](./layers.json), layer ID `doras_roads`.
 
 - The legend is built from catalogue records loaded via `classification.catalogue`.
 - `sortField` is numeric; a text sort requires a code change.
@@ -195,7 +201,21 @@ The symbol uses the layer's `style.color` and `style.weight`.
 - `guidanceTextField` is shown as a tooltip on the label.
 - Hover highlighting uses a **layer ID + category label** key, allowing the same label in different layers. For reliable matching, the legend `labelField` values should match the feature classification values.
 
-`collapsibleGroups` appears in the DORAS example configuration, but the reviewed `createLayerLegend()` does not implement collapsing. Do not rely on it without further code changes.
+### Collapsible controls and saved state
+
+These options belong inside each layer's `legend` object. Each option is enabled only by the JSON boolean `true`; omitted or `false` values disable it.
+
+| Setting | Default | Behaviour |
+|---|---|---|
+| `collapsibleTitle` | `false` | Makes the layer title toggle that layer's legend contents. Works with enabled simple and categorical legends. |
+| `collapsibleGroups` | `false` | Makes categorical group headings toggle their category lists. Requires `mode: "categorical"` and a `groupField`. |
+| `rememberState` | `false` | Saves and restores this layer's title and group collapse states in browser `localStorage`. It does not enable collapsing by itself. |
+
+Layer-title state is keyed by the layer's `id`; group state is keyed by the layer ID and group name. Individual layer and group states are independent. If `rememberState` is omitted or `false`, the controls still work, but those individual states are not saved or restored. Browser storage being unavailable does not disable the collapse controls.
+
+The overall Hide/Show control is configured separately in `config.js` under `MAP_CONFIG.legend`. `collapsible: true` enables that control; if omitted or false, it is disabled. `collapseBelow` is a pixel-width threshold and defaults to `900`. When there is no saved overall state, the legend starts collapsed when its width is at or below that threshold.
+
+The overall state is saved independently of per-layer `rememberState`. **Restore defaults** expands the current legend, layer titles, and groups, and removes only the saved legend-collapse entry from `localStorage`. It does not change map settings. After a refresh, the overall legend can again start collapsed if the responsive default applies.
 
 ## 8. Popups
 
@@ -330,7 +350,6 @@ This guide describes observed behaviour in the reviewed code, not a complete fut
 
 - Only `simple` and `categorical` style and legend modes were reviewed.
 - Legend and dropdown `sortField` handling is numeric.
-- `collapsibleGroups` is not implemented in the reviewed legend builder.
 - Only the last `initialExtent` and `bringToFront` layer is retained.
 - Categorical style and classification definitions can overlap; keep their mappings consistent.
 - The current `loadAdditionalLayers()` is intended for initial loading, not repeated hot reloads of the whole map without cleanup.

@@ -67,6 +67,65 @@ if (mapConfig.basemap === "esri") {
     });
 } // End Esri reference
 
+const LEGEND_COLLAPSE_STORAGE_KEY = "leaflet-map-template:legend-collapse:v1";
+
+function loadLegendCollapseState() {
+  const defaultState = { overallCollapsed: null, layers: {} };
+  let savedState;
+
+  try {
+    savedState = window.localStorage.getItem(LEGEND_COLLAPSE_STORAGE_KEY);
+  } catch (error) {
+    console.warn("Could not read saved legend state from localStorage:", error);
+    return defaultState;
+  }
+
+  if (savedState === null) {
+    return defaultState;
+  }
+
+  let parsedState;
+
+  try {
+    parsedState = JSON.parse(savedState);
+  } catch (error) {
+    console.warn("Saved legend state is not valid JSON:", error);
+    return defaultState;
+  }
+
+  if (
+    parsedState === null ||
+    typeof parsedState !== "object" ||
+    Array.isArray(parsedState)
+  ) {
+    console.warn("Saved legend state has an invalid format.");
+    return defaultState;
+  }
+
+  const layers = parsedState.layers;
+
+  return {
+    overallCollapsed:
+      typeof parsedState.overallCollapsed === "boolean"
+        ? parsedState.overallCollapsed
+        : null,
+    layers:
+      layers !== null && typeof layers === "object" && !Array.isArray(layers)
+        ? layers
+        : {},
+  };
+}
+
+function saveLegendCollapseState(state) {
+  const serializedState = JSON.stringify(state);
+
+  try {
+    window.localStorage.setItem(LEGEND_COLLAPSE_STORAGE_KEY, serializedState);
+  } catch (error) {
+    console.warn("Could not save legend state to localStorage:", error);
+  }
+}
+
 function createLayerStyle(styleConfig = {}, categories = new Map()) {
   const { mode = "simple", ...options } = styleConfig;
 
@@ -424,7 +483,7 @@ function indexSearchableFeature(feature, layer, layerConfig) {
     layerName: layerConfig.name,
     classificationField: layerConfig.classification?.field,
     classificationDisplay:
-    layerConfig.search?.classificationDisplay || "tooltip",
+      layerConfig.search?.classificationDisplay || "tooltip",
     layer: layer,
     properties: properties,
     fields: fields,
@@ -521,7 +580,67 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
   // Layer heading
   const title = document.createElement("h4");
   title.textContent = legendConfig.title || layerConfig.name;
+
   container.appendChild(title);
+
+  // Container for this layer's legend contents
+  const layerContent = document.createElement("div");
+  layerContent.className = "legend-layer-content";
+
+  container.appendChild(layerContent);
+
+  // Optional collapsible layer title
+  if (legendConfig.collapsibleTitle === true) {
+    title.classList.add("legend-collapsible-heading");
+    title.setAttribute("role", "button");
+    title.setAttribute("tabindex", "0");
+
+    const rememberState = legendConfig.rememberState === true;
+    const savedLayerState = rememberState
+      ? loadLegendCollapseState().layers[layerConfig.id]
+      : null;
+    const initiallyCollapsed =
+      typeof savedLayerState?.titleCollapsed === "boolean"
+        ? savedLayerState.titleCollapsed
+        : false;
+
+    layerContent.hidden = initiallyCollapsed;
+    title.setAttribute("aria-expanded", String(!initiallyCollapsed));
+    title.classList.toggle("is-collapsed", initiallyCollapsed);
+
+    const toggleLayer = () => {
+      const collapsed = !layerContent.hidden;
+
+      layerContent.hidden = collapsed;
+      title.setAttribute("aria-expanded", String(!collapsed));
+      title.classList.toggle("is-collapsed", collapsed);
+
+      if (rememberState) {
+        const state = loadLegendCollapseState();
+        const existingLayerState = state.layers[layerConfig.id];
+
+        state.layers[layerConfig.id] = {
+          ...(existingLayerState &&
+          typeof existingLayerState === "object" &&
+          !Array.isArray(existingLayerState)
+            ? existingLayerState
+            : {}),
+          titleCollapsed: collapsed,
+        };
+
+        saveLegendCollapseState(state);
+      }
+    };
+
+    title.addEventListener("click", toggleLayer);
+
+    title.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleLayer();
+      }
+    });
+  }
 
   // ------------------------------------
   // Simple legend
@@ -543,7 +662,7 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
 
     item.appendChild(symbol);
     item.appendChild(label);
-    container.appendChild(item);
+    layerContent.appendChild(item);
 
     return container;
   }
@@ -571,6 +690,7 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
     }
 
     let previousGroup = null;
+    let currentGroupContent = null;
 
     records.forEach((record) => {
       const group = groupField ? String(record[groupField] ?? "Other") : null;
@@ -581,7 +701,83 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
         heading.className = "legend-environment";
         heading.textContent = group;
 
-        container.appendChild(heading);
+        layerContent.appendChild(heading);
+
+        // Container for this group's categories
+        currentGroupContent = document.createElement("div");
+        currentGroupContent.className = "legend-group-content";
+
+        layerContent.appendChild(currentGroupContent);
+
+        // Optional collapsible group heading
+        if (legendConfig.collapsibleGroups === true) {
+          heading.classList.add("legend-collapsible-group");
+          heading.setAttribute("role", "button");
+          heading.setAttribute("tabindex", "0");
+
+          const rememberState = legendConfig.rememberState === true;
+          const savedLayerState = rememberState
+            ? loadLegendCollapseState().layers[layerConfig.id]
+            : null;
+          const savedGroups = savedLayerState?.groups;
+          const initiallyCollapsed =
+            savedGroups &&
+            typeof savedGroups === "object" &&
+            !Array.isArray(savedGroups) &&
+            typeof savedGroups[group] === "boolean"
+              ? savedGroups[group]
+              : false;
+
+          const groupContent = currentGroupContent;
+          groupContent.hidden = initiallyCollapsed;
+          heading.setAttribute("aria-expanded", String(!initiallyCollapsed));
+          heading.classList.toggle("is-collapsed", initiallyCollapsed);
+
+          const toggleGroup = () => {
+            const collapsed = !groupContent.hidden;
+
+            groupContent.hidden = collapsed;
+            heading.setAttribute("aria-expanded", String(!collapsed));
+            heading.classList.toggle("is-collapsed", collapsed);
+
+            if (rememberState) {
+              const state = loadLegendCollapseState();
+              const existingLayerState = state.layers[layerConfig.id];
+              const layerState =
+                existingLayerState &&
+                typeof existingLayerState === "object" &&
+                !Array.isArray(existingLayerState)
+                  ? existingLayerState
+                  : {};
+              const existingGroups = layerState.groups;
+              const groups =
+                existingGroups &&
+                typeof existingGroups === "object" &&
+                !Array.isArray(existingGroups)
+                  ? existingGroups
+                  : {};
+
+              state.layers[layerConfig.id] = {
+                ...layerState,
+                groups: {
+                  ...groups,
+                  [group]: collapsed,
+                },
+              };
+
+              saveLegendCollapseState(state);
+            }
+          };
+
+          heading.addEventListener("click", toggleGroup);
+
+          heading.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              toggleGroup();
+            }
+          });
+        }
 
         previousGroup = group;
       }
@@ -629,7 +825,12 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
 
       item.appendChild(symbol);
       item.appendChild(label);
-      container.appendChild(item);
+
+      if (currentGroupContent) {
+        currentGroupContent.appendChild(item);
+      } else {
+        layerContent.appendChild(item);
+      }
     });
 
     return container;
@@ -807,9 +1008,13 @@ async function loadAdditionalLayers() {
   const legendConfig = window.MAP_CONFIG.legend || {};
 
   const collapseBelow = legendConfig.collapseBelow ?? 900;
+  const savedLegendState = loadLegendCollapseState();
 
   let legendCollapsed =
-    legendConfig.collapsible === true && window.innerWidth <= collapseBelow;
+    legendConfig.collapsible === true &&
+    (typeof savedLegendState.overallCollapsed === "boolean"
+      ? savedLegendState.overallCollapsed
+      : window.innerWidth <= collapseBelow);
 
   // Update the legend appearance
   function updateLegendCollapse() {
@@ -832,6 +1037,10 @@ async function loadAdditionalLayers() {
 
     legendCollapsed = !legendCollapsed;
     updateLegendCollapse();
+
+    const state = loadLegendCollapseState();
+    state.overallCollapsed = legendCollapsed;
+    saveLegendCollapseState(state);
   });
 
   // Assemble legend
@@ -852,6 +1061,49 @@ async function loadAdditionalLayers() {
   if (legendConfig.collapsible === true) {
     legendToolbar.appendChild(legendToggle);
   }
+
+  const legendRestoreDefaults = document.createElement("button");
+  legendRestoreDefaults.type = "button";
+  legendRestoreDefaults.className = "legend-toggle";
+  legendRestoreDefaults.textContent = "↺";
+  legendRestoreDefaults.title = "Restore default legend layout";
+  legendRestoreDefaults.setAttribute(
+    "aria-label",
+    "Restore default legend layout",
+  );
+
+  legendRestoreDefaults.addEventListener("click", function (e) {
+    L.DomEvent.stop(e);
+
+    try {
+      window.localStorage.removeItem(LEGEND_COLLAPSE_STORAGE_KEY);
+    } catch (error) {
+      console.warn(
+        "Could not clear saved legend state from localStorage:",
+        error,
+      );
+    }
+
+    legendCollapsed = false;
+    updateLegendCollapse();
+
+    legendContainer
+      .querySelectorAll(".legend-layer-content, .legend-group-content")
+      .forEach((content) => {
+        content.hidden = false;
+      });
+
+    legendContainer
+      .querySelectorAll(
+        ".legend-collapsible-heading, .legend-collapsible-group",
+      )
+      .forEach((heading) => {
+        heading.classList.remove("is-collapsed");
+        heading.setAttribute("aria-expanded", "true");
+      });
+  });
+
+  legendToolbar.appendChild(legendRestoreDefaults);
 
   legendContainer.appendChild(legendToolbar);
   legendContainer.appendChild(legendContent);
@@ -1601,45 +1853,39 @@ function updateFeatureSearch() {
     button.type = "button";
     button.className = "feature-search-result";
 
-
-
     // Display the configured search values
     const description = item.values.filter((value) => value !== "").join(" | ");
 
     // Get the feature's classification
-const classification = item.classificationField
-    ? String(
-        item.properties[item.classificationField] ?? ""
-      ).trim()
-    : "";
+    const classification = item.classificationField
+      ? String(item.properties[item.classificationField] ?? "").trim()
+      : "";
 
-// Read the configured display mode
-const displayMode = item.classificationDisplay;
+    // Read the configured display mode
+    const displayMode = item.classificationDisplay;
 
-// Add the searchable feature description
-button.appendChild(
-    document.createTextNode(description + " ")
-);
+    // Add the searchable feature description
+    button.appendChild(document.createTextNode(description + " "));
 
-// Decide what appears in brackets
-const bracketText =
-    displayMode === "inline" && classification
+    // Decide what appears in brackets
+    const bracketText =
+      displayMode === "inline" && classification
         ? classification
         : item.layerName;
 
-// Add the secondary text
-const secondaryLabel = document.createElement("span");
-secondaryLabel.className = "search-layer-name";
-secondaryLabel.textContent = `(${bracketText})`;
+    // Add the secondary text
+    const secondaryLabel = document.createElement("span");
+    secondaryLabel.className = "search-layer-name";
+    secondaryLabel.textContent = `(${bracketText})`;
 
-button.appendChild(secondaryLabel);
+    button.appendChild(secondaryLabel);
 
-// Configure the hover tooltip
-if (displayMode === "tooltip" && classification) {
-    button.title = classification;
-} else if (displayMode === "inline" && classification) {
-    button.title = item.layerName;
-}
+    // Configure the hover tooltip
+    if (displayMode === "tooltip" && classification) {
+      button.title = classification;
+    } else if (displayMode === "inline" && classification) {
+      button.title = item.layerName;
+    }
 
     button.addEventListener("click", () => {
       // Handle lines and polygons
