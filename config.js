@@ -160,5 +160,7 @@ window.MAP_CONFIG = {
     position: "bottomright",
     maxHeight: "75vh",
     maxWidth: "350px",
+    collapsible: true,
+    collapseBelow: 900
   },
 };
