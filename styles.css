@@ -1,0 +1,460 @@
+ body {
+        margin: 0;
+      }
+
+      #map {
+        height: 100vh;
+        width: 100%;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        margin: 5px 0;
+        gap: 8px;
+      }
+
+      .legend-line {
+        display: inline-block;
+        width: 25px;
+        flex-shrink: 0;
+        border-top: 4px solid;
+      }
+
+      .legend-layer-controls {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #ddd;
+      }
+
+      .generic-map-legend {
+        background: white;
+        padding: 12px;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+
+        max-height: 85vh;
+        max-width: 350px;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        font:
+          13px Arial,
+          sans-serif;
+      }
+
+      .generic-map-legend .legend-item.category-highlight {
+        background: rgba(255, 0, 255, 0.12);
+        box-shadow: 0 0 8px rgba(255, 0, 255, 0.5);
+        border-radius: 4px;
+        transition:
+          background 0.15s,
+          box-shadow 0.15s;
+      }
+
+      .generic-map-legend .legend-item a {
+        color: #333333;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .generic-map-legend .legend-item a:hover {
+        color: #0066aa;
+        text-decoration: underline;
+      }
+
+      .generic-map-legend .legend-guidance-link {
+        color: #333;
+        text-decoration: none;
+      }
+
+      .generic-map-legend .legend-guidance-link::after {
+        content: " ↗";
+        color: #67849a;
+        font-size: 11px;
+        font-weight: normal;
+      }
+
+      .generic-map-legend .legend-guidance-link:hover {
+        color: #0066aa;
+        text-decoration: none;
+      }
+
+      .generic-legend-section {
+        margin-bottom: 12px;
+      }
+
+      .generic-legend-section h4 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        color: #345b78;
+      }
+
+      #feature-search {
+        position: absolute;
+        top: 10px;
+        left: 60px;
+        z-index: 1000;
+        width: min(350px, calc(100% - 80px));
+        font:
+          14px Arial,
+          sans-serif;
+      }
+
+      #feature-search-input {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #aaa;
+        border-radius: 5px;
+        background: white;
+        box-sizing: border-box;
+      }
+
+      #feature-search-results {
+        background: white;
+        max-height: 300px;
+        overflow-y: auto;
+        border-radius: 5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      }
+
+      #feature-search-results:empty {
+        display: none;
+      }
+
+      .feature-search-result {
+        display: block;
+        width: 100%;
+        padding: 9px 12px;
+        border: none;
+        border-bottom: 1px solid #eee;
+        background: white;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .feature-search-result:hover,
+      .feature-search-result:focus {
+        background: #e8f2ff;
+      }
+
+      .feedback-panel {
+        position: absolute;
+        top: 75px;
+        right: 15px;
+        z-index: 1100;
+        width: 300px;
+        max-width: calc(100% - 30px);
+        max-height: calc(100vh - 100px);
+        overflow-y: auto;
+        background: white;
+        padding: 18px;
+        border-radius: 8px;
+        box-shadow: 0 3px 15px rgba(0, 0, 0, 0.25);
+        font:
+          14px Arial,
+          sans-serif;
+      }
+
+      .feedback-panel[hidden] {
+        display: none;
+      }
+
+      .feedback-panel h3 {
+        margin-top: 0;
+      }
+
+      /* .feedback-panel label {
+        display: block;
+        margin-bottom: 12px;
+      } */
+
+      .feedback-panel input,
+      .feedback-panel select,
+      .feedback-panel textarea {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+        padding: 7px;
+        box-sizing: border-box;
+        border: 1px solid #aaa;
+        border-radius: 4px;
+        font: inherit;
+      }
+
+      .feedback-coordinates {
+        color: #666;
+        font-size: 12px;
+        margin-bottom: 8px;
+        margin-top: 8px;
+      }
+
+      .feedback-privacy-notice {
+        margin: 12px 0;
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #555;
+        background: #f5f5f5;
+        border-left: 3px solid #999;
+      }
+
+      .feedback-close:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 2px;
+      }
+
+      /* Spacing for separate feedback labels and inputs */
+      #feedback-form label[for] {
+        display: block;
+        margin-top: 6px;
+        margin-bottom: 4px;
+      }
+
+      #feedback-form label[for] + input,
+      #feedback-form label[for] + select {
+        margin-top: 0;
+      }
+
+      #feedback-form .required-marker {
+        color: #c62828;
+        font-weight: bold;
+      }
+
+      /* Feedback panel close button */
+      .feedback-panel .feedback-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        z-index: 10;
+
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: #555;
+
+        font:
+          24px Arial,
+          sans-serif;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .feedback-panel .feedback-close:hover {
+        background: #eee;
+        color: #111;
+      }
+
+      .feedback-panel .feedback-close:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 2px;
+      }
+
+      /* Dynamically generated feedback fields */
+
+      #feedback-fields {
+        margin-top: 0;
+        padding-top: 0;
+      }
+
+      #feedback-fields .feedback-field {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0px;
+      }
+
+      #feedback-fields .feedback-field label {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      #feedback-fields .feedback-field input,
+      #feedback-fields .feedback-field textarea,
+      #feedback-fields .feedback-field select {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0;
+      }
+
+      #feedback-fields .required-marker {
+        color: #c62828;
+        font-weight: bold;
+      }
+
+      #feedback-fields .feedback-field:first-child label {
+        margin-top: 0;
+      }
+
+      .feedback-buttons {
+        display: flex;
+        gap: 10px;
+      }
+
+      .feedback-buttons button {
+        padding: 9px;
+        cursor: pointer;
+      }
+
+      .feedback-panel h3 {
+        margin: -18px -18px 15px -18px;
+        padding: 14px 18px;
+        background: #f0f0f0;
+        border-radius: 8px 8px 0 0;
+        cursor: move;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .feedback-panel h3:active {
+        cursor: grabbing;
+      }
+
+      .legend-environment {
+        font-weight: bold;
+        font-size: 13px;
+        margin: 12px 0 6px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #ddd;
+        color: #333;
+      }
+
+
+        /* Esri basemap */
+        .basemap-esri .leaflet-tile-pane {
+            filter: brightness(103%);
+        }
+
+        /* OpenStreetMap basemap */
+        .basemap-osm .leaflet-tile-pane {
+            filter: grayscale(100%) brightness(115%) contrast(85%);
+        }
+      .feedback-cluster {
+        background: rgba(255, 0, 255, 0.25);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .feedback-cluster-inner {
+        width: 30px;
+        height: 30px;
+        background: rgba(255, 0, 255, 0.55);
+        border: 1px solid rgba(100, 0, 100, 0.7);
+        border-radius: 50%;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        color: #222;
+        font-weight: bold;
+        font-size: 13px;
+      }
+
+      #help-button {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 1000;
+
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        padding: 7px 12px;
+        background: white;
+        border: 1px solid #aaa;
+        border-radius: 5px;
+        cursor: pointer;
+
+        font-size: 13px;
+        font-weight: 600;
+        color: #345b78;
+      }
+
+      #help-button svg {
+        flex-shrink: 0;
+      }
+
+      #help-button:hover {
+        background: #e8eef3;
+        color: #1d405c;
+      }
+      #help-panel {
+        position: absolute;
+        top: 55px;
+        right: 12px;
+        width: min(340px, calc(100% - 24px));
+        max-height: 70%;
+        overflow: auto;
+        background: white;
+        border: 1px solid #bbb;
+        border-radius: 7px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+        z-index: 1100;
+        font:
+          13px Arial,
+          sans-serif;
+      }
+
+      #help-panel[hidden] {
+        display: none;
+      }
+
+      .help-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        background: #e8eef3;
+        border-bottom: 1px solid #ccc;
+      }
+
+      .help-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #345b78;
+        font-size: 15px;
+      }
+
+      .help-title svg {
+        flex-shrink: 0;
+      }
+
+      #help-close {
+        border: none;
+        background: transparent;
+        font-size: 22px;
+        cursor: pointer;
+      }
+
+      .help-content {
+        padding: 10px 15px;
+      }
+
+      .help-content details {
+        padding: 9px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .help-content summary {
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .help-content li {
+        margin: 7px 0;
+        line-height: 1.4;
+      }

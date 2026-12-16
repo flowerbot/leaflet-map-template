@@ -1,0 +1,80 @@
+[
+  {
+    "SubmittedAt": "2026-12-15T05:18:18.048Z",
+    "Latitude": -28.24874746558727,
+    "Longitude": 153.4082794189453,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Urliup Road",
+      "existingClassification": "Yield street",
+      "suggestedClassification": "",
+      "comment": "Test post genericise",
+      "priority": "Medium"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:28:48.815Z",
+    "Latitude": -28.334046770832757,
+    "Longitude": 153.38876366615298,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Riverview Street",
+      "existingClassification": "Connector street",
+      "suggestedClassification": "",
+      "comment": "Big tree here",
+      "priority": "Low"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:29:17.601Z",
+    "Latitude": -28.33403024475368,
+    "Longitude": 153.38872611522677,
+    "LayerId": "",
+    "fields": {
+      "featureName": "Riverview Street",
+      "existingClassification": "",
+      "suggestedClassification": "",
+      "comment": "Bunker here",
+      "priority": "Low"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:49:07.183Z",
+    "Latitude": -28.333395169196447,
+    "Longitude": 153.38510513305667,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Kyogle Road",
+      "existingClassification": "Connector street",
+      "suggestedClassification": "",
+      "comment": "Another comment",
+      "priority": ""
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:49:39.131Z",
+    "Latitude": -28.328087772282544,
+    "Longitude": 153.3991813659668,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Wollumbin Street Bridge",
+      "existingClassification": "Arterial high street",
+      "suggestedClassification": "",
+      "comment": "the bridge",
+      "priority": "Medium"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:50:22.893Z",
+    "Latitude": -28.187638430515555,
+    "Longitude": 153.48518371582034,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Piggabeen Road",
+      "existingClassification": "Connector avenue",
+      "suggestedClassification": "Connector street",
+      "comment": "Testing another street",
+      "priority": "Medium"
+    }
+  }
+]

@@ -1,0 +1,17 @@
+[
+    {
+        "Code": "REVIEW",
+        "Description": "Requires review",
+        "SortOrder": 1
+    },
+    {
+        "Code": "CORRECT",
+        "Description": "Incorrect information",
+        "SortOrder": 2
+    },
+    {
+        "Code": "OTHER",
+        "Description": "Other",
+        "SortOrder": 3
+    }
+]
