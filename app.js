@@ -423,6 +423,8 @@ function indexSearchableFeature(feature, layer, layerConfig) {
     layerId: layerConfig.id,
     layerName: layerConfig.name,
     classificationField: layerConfig.classification?.field,
+    classificationDisplay:
+    layerConfig.search?.classificationDisplay || "tooltip",
     layer: layer,
     properties: properties,
     fields: fields,
@@ -1599,27 +1601,45 @@ function updateFeatureSearch() {
     button.type = "button";
     button.className = "feature-search-result";
 
-    // Show the feature's classification on hover
-if (item.classificationField) {
-    const classification = String(
-        item.properties[item.classificationField] ?? ""
-    ).trim();
 
-    if (classification) {
-        button.title = classification;
-    }
-}
 
     // Display the configured search values
     const description = item.values.filter((value) => value !== "").join(" | ");
 
-    button.appendChild(document.createTextNode(description + " "));
+    // Get the feature's classification
+const classification = item.classificationField
+    ? String(
+        item.properties[item.classificationField] ?? ""
+      ).trim()
+    : "";
 
-    const layerLabel = document.createElement("span");
-    layerLabel.className = "search-layer-name";
-    layerLabel.textContent = `(${item.layerName})`;
+// Read the configured display mode
+const displayMode = item.classificationDisplay;
 
-    button.appendChild(layerLabel);
+// Add the searchable feature description
+button.appendChild(
+    document.createTextNode(description + " ")
+);
+
+// Decide what appears in brackets
+const bracketText =
+    displayMode === "inline" && classification
+        ? classification
+        : item.layerName;
+
+// Add the secondary text
+const secondaryLabel = document.createElement("span");
+secondaryLabel.className = "search-layer-name";
+secondaryLabel.textContent = `(${bracketText})`;
+
+button.appendChild(secondaryLabel);
+
+// Configure the hover tooltip
+if (displayMode === "tooltip" && classification) {
+    button.title = classification;
+} else if (displayMode === "inline" && classification) {
+    button.title = item.layerName;
+}
 
     button.addEventListener("click", () => {
       // Handle lines and polygons

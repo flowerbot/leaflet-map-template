@@ -76,7 +76,8 @@
       },
 
       "search": {
-        "fields": ["ROAD_NAME", "ROAD_NUMBER"]
+        "fields": ["ROAD_NAME", "ROAD_NUMBER"],
+        "classificationDisplay": "inline"
       },
 
       "feedback": {

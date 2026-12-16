@@ -228,13 +228,19 @@ The reviewed code does not implement arbitrary `clickAction` values. Features ma
 
 ```json
 "search": {
-  "fields": ["ROAD_NAME", "ROAD_NUMBER"]
+  "fields": ["ROAD_NAME", "ROAD_NUMBER"],
+  "classificationDisplay": "inline"
+}
 }
 ```
 
-Features with at least one nonempty searchable value are indexed. Search is case-insensitive substring matching across the concatenated values. Results are limited to the first 20 matches and include the layer name. Selecting a result zooms to its bounds or point and opens a popup if available.
+Features with at least one nonempty searchable value are indexed. Search is case-insensitive substring matching across the concatenated values. Individual results are limited to the first 20 matches. An "All matching features" option allows users to highlight every matching feature and zoom to their combined extent, without changing the underlying feature styling or interactions.
 
 Use `"fields": []` or omit `search` to exclude the layer from search.
+
+Search results can display the feature's classification either inline or as a hover tooltip, using the layer's configured `classification.field`.
+
+Set `classificationDisplay` to `"inline"` to show the classification beside each result, `"tooltip"` to show it on hover, or `"none"` to hide it. The default is `"tooltip"` if omitted.
 
 ## 11. Feedback mappings: `layers.json` versus `config.js`
 
