@@ -2,10 +2,15 @@
 
 A reusable Leaflet mapping application developed from the DORAS Road Classification Review map. The application uses configuration files to support different mapping projects without modifying core JavaScript.
 
+**[Live Demo](https://flowerbot.github.io/leaflet-map-template/)**
+
+This repository is also a GitHub template. Select **Use this template**
+to create your own mapping application.
+
 ### Key Features
 
 - **Configurable GeoJSON layers:** Multiple layers with independent styling, visibility, filtering and drawing order.
-- **Classification and legends:** Simple and categorical styling, configurable legends, classification catalogues and PDF guidance links.
+- **Classification and legends:** Simple and categorical styling, configurable, collapsible and draggable legends, classification catalogues and PDF guidance links.
 - **Feature interactions:** Configurable search, popups, legend highlighting and feedback actions.
 - **Dynamic feedback forms:** Automatically generated from `config.js`, supporting text fields, textareas and dropdowns.
 - **Flexible dropdowns:** Options sourced from classification catalogues, independent JSON files or static lists.
@@ -16,6 +21,7 @@ A reusable Leaflet mapping application developed from the DORAS Road Classificat
   or OpenStreetMap, selected through `config.js`.
 - **Layer-aware legend highlighting:** Supports multiple classified layers
   without conflicts between identical category names.
+
 
 ### Configuration
 
@@ -41,79 +47,109 @@ A reusable Leaflet mapping application developed from the DORAS Road Classificat
   popups, search and feedback attribute mappings.
 
 
+
 ### Setup and Installation
 
 #### Requirements
 
-- Node.js installed
-- A modern web browser (Edge, Chrome or Firefox)
-- The application files, including `index.html`, `config.js`, `layers.json` and the required data files
+- A modern web browser (Edge, Chrome or Firefox).
+- The application files, including `index.html`, `app.js`, `styles.css`, `config.js`, `layers.json` and the required data files.
+- Node.js if running the included local development server. Not required for static hosting.
+- A compatible backend API and secure storage if collecting feedback in a production environment. See the [Deployment Guide](DEPLOYMENT_README.md).
 
 #### 1. Get the application
 
-Clone the GitHub repository or download the project files.
+This repository is available as a GitHub template.
+
+Select **Use this template** to create your own repository, or clone the existing repository:
 
 ```bash
-git clone https://github.com/flowerbot/contributionspaid.git
+git clone https://github.com/flowerbot/leaflet-map-template.git
 ```
 
-Open the folder containing the generic Leaflet application.
+A working demonstration is available through [GitHub Pages](https://flowerbot.github.io/leaflet-map-template/).
+
+The demonstration uses the included DORAS example data. Feedback can be viewed, but submissions are disabled because GitHub Pages does not provide a feedback backend.
 
 #### 2. Configure the application
-
-The default basemap is selected in `config.js`:
-
-```javascript
-basemap: "esri"
 
 Edit `config.js` to configure:
 
 - Default map centre and zoom
-- Feedback form fields and labels
+- Basemap selection (`"esri"` or `"osm"`)
+- Feedback form fields, labels and dropdowns
 - Feedback service mode and endpoints
 - Optional privacy notices
 
 Edit `layers.json` to configure:
 
 - GeoJSON data sources
-- Layer visibility and styling
+- Layer visibility, filtering and styling
 - Classification catalogues
 - Legends and guidance documents
 - Searchable attributes
 - Feature popups and interactions
+- Feedback attribute mappings
 
-Ensure all referenced GeoJSON, JSON and PDF files exist at their configured paths.
+Ensure all referenced GeoJSON, JSON, PDF and other assets exist at their configured paths.
 
-#### 3. Start the local server
+See the [Layer Configuration Guide](LAYERS_CONFIG_GUIDE.md) for detailed instructions and examples.
 
-Open a terminal in the application directory.
+#### 3. Run the application
 
-Start the Node.js server using the project's server script:
+**Option A: Local development**
+
+Open a terminal in the application directory and run:
 
 ```bash
 node server.js
 ```
 
-The generic application is currently configured to run on port `3002`.
+The included Node.js server uses port `3002` by default.
 
 Open:
 
 http://localhost:3002/
 
-**Note:** If the server script has a different filename or port configuration, use those values instead.
+Alternatively, use the included PowerShell startup script to configure the server and feedback storage location.
+
+The local server supports feedback submission, CSV storage and retrieval.
+
+**Option B: Static hosting**
+
+The application can be hosted using GitHub Pages or another static web server.
+
+Static hosting supports the map, configured layers, legends, search and demonstration feedback without requiring Node.js.
+
+When no feedback API is available, the application uses the configured demonstration feedback file and disables submissions.
+
+**Option C: Production deployment**
+
+To collect live feedback in production, configure the application to communicate with a compatible backend API.
+
+The backend must provide feedback availability, submission and retrieval endpoints, together with appropriate validation, security and storage controls.
+
+The included `server.js` is intended for local development and testing. A production deployment may use a different backend technology.
+
+See the [Deployment Guide](DEPLOYMENT_README.md) for the API contract and production requirements.
 
 #### 4. Check the application
 
-Confirm that:
+After starting or deploying the application, confirm that:
 
-- The map and basemap load correctly.
-- Configured GeoJSON layers appear.
-- Legends and guidance links work.
-- Feature search and popups work.
-- The feedback form opens when expected.
-- Feedback can be submitted when the local service is available.
+- The selected Esri or OpenStreetMap basemap loads correctly.
+- Configured GeoJSON layers appear with the expected styling.
+- Legends, classification groups and guidance links work.
+- The legend can be expanded, collapsed and repositioned.
+- Feature search, popups and legend highlighting work.
+- The feedback form opens and populates configured feature attributes.
+- Feedback submissions are saved when a compatible service is available.
+- Demonstration feedback appears when the service is unavailable.
+- Submission is disabled in demonstration mode.
 
 Use the browser developer console (F12) to investigate loading or JavaScript errors.
+
+A hard refresh (Ctrl + Shift + R) may be necessary after changing application files.
 
 ### Feedback Service
 
@@ -196,12 +232,10 @@ The local Node.js server is intended for development and testing.
 - Changes to the Node.js server require restarting the server.
 - Use Ctrl + Shift + R to force a browser refresh if changes are not appearing.
 - Preserve a working version before making significant changes.
-- Do not publish locally stored feedback CSV files or sensitive configuration data to the public repository.
-- The local feedback API filters public responses using the configured
-  `showInPopup` settings.
-- Production APIs must implement their own server-side validation and
-  privacy controls.
-- Do not publish actual feedback CSV files or sensitive configuration data.
+- Do not publish actual feedback CSV files, credentials or other sensitive information to the public repository.
+- The local feedback API filters public responses using the configured `showInPopup` settings.
+- Production APIs must implement their own server-side validation and privacy controls.
+
 
 ### Feedback Storage
 
@@ -221,7 +255,7 @@ Implemented functionality includes:
 - Configurable Esri and OpenStreetMap basemaps
 - Multiple GeoJSON layers
 - Simple and categorical styling
-- Classification catalogues and grouped legends
+- Classification catalogues and responsive, collapsible and draggable legends
 - Layer-aware legend highlighting
 - Configurable feature search and popups
 - Dynamic feedback forms supporting multiple dropdowns
@@ -238,14 +272,11 @@ The application is being prepared for reuse with other mapping datasets.
 - **Genericity testing:** Test with a second, unrelated classified
   GeoJSON dataset to verify multiple layer configurations.
 
-- **Documentation:** Complete the layer configuration guide and
-  update production deployment instructions.
+- **Responsive design:** Further test legend, search and feedback
+  interfaces on tablets and smaller devices.
 
-- **Production API:** Document the feedback API contract, including
-  validation, public field filtering and storage requirements.
+- **Production API*** Implement and test an approved backend for
+  feedback collection, validation and storage.
 
-- **Security:** Complete a final review of static-file access and
-  private data handling before public distribution.
-
-- **Deployment:** Move the application into a dedicated GitHub
-  repository when ready.
+- **Security:** Complete a production security review, including
+  static-file access, authentication and private data handling.
