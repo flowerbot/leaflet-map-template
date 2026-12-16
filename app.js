@@ -786,6 +786,14 @@ async function loadAdditionalLayers() {
 
   legendContent.replaceChildren(...legendSections);
 
+  // Create a separate legend drag handle
+  const legendDragHandle = document.createElement("div");
+
+  legendDragHandle.className = "legend-drag-handle";
+  legendDragHandle.textContent = "⋮⋮";
+  legendDragHandle.title = "Drag to move legend";
+  legendDragHandle.setAttribute("aria-label", "Drag to move legend");
+
   // Create collapse/expand button
   const legendToggle = document.createElement("button");
 
@@ -804,18 +812,11 @@ async function loadAdditionalLayers() {
   function updateLegendCollapse() {
     legendContainer.classList.toggle("legend-collapsed", legendCollapsed);
 
-    legendToggle.replaceChildren();
-
-    const toggleLabel = document.createElement("span");
-    toggleLabel.textContent = "Legend";
-
-    const toggleIcon = document.createElement("span");
-    toggleIcon.className = "legend-toggle-icon";
-    toggleIcon.textContent = legendCollapsed ? "+" : "−";
-
-    legendToggle.append(toggleLabel, toggleIcon);
+    legendToggle.textContent = legendCollapsed ? "+" : "−";
 
     legendToggle.title = legendCollapsed ? "Expand legend" : "Collapse legend";
+
+    legendToggle.setAttribute("aria-label", legendToggle.title);
 
     legendToggle.setAttribute("aria-expanded", String(!legendCollapsed));
 
@@ -828,17 +829,93 @@ async function loadAdditionalLayers() {
 
     legendCollapsed = !legendCollapsed;
     updateLegendCollapse();
-});
-
+  });
 
   // Assemble legend
+  // Compact legend toolbar
+  const legendToolbar = document.createElement("div");
+  legendToolbar.className = "legend-toolbar";
+
+  const legendToolbarLabel = document.createElement("span");
+  legendToolbarLabel.className = "legend-toolbar-label";
+  legendToolbarLabel.textContent = "Legend";
+
+  legendDragHandle.textContent = "⠿";
+  legendDragHandle.title = "Drag legend";
+
+
+  legendToolbar.appendChild(legendToolbarLabel);
+  legendToolbar.appendChild(legendDragHandle);
+
   if (legendConfig.collapsible === true) {
-    legendContainer.appendChild(legendToggle);
+    legendToolbar.appendChild(legendToggle);
   }
 
+  legendContainer.appendChild(legendToolbar);
   legendContainer.appendChild(legendContent);
 
   updateLegendCollapse();
+
+  // Drag the legend without changing its Leaflet control position
+
+  let legendDrag = null;
+  let legendOffsetX = 0;
+  let legendOffsetY = 0;
+
+  legendDragHandle.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) return;
+
+    legendDrag = {
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: legendOffsetX,
+      offsetY: legendOffsetY,
+    };
+
+    legendDragHandle.setPointerCapture(e.pointerId);
+
+    L.DomEvent.stop(e);
+  });
+
+  legendDragHandle.addEventListener("pointermove", function (e) {
+    if (!legendDrag) return;
+
+    const dx = e.clientX - legendDrag.startX;
+    const dy = e.clientY - legendDrag.startY;
+
+    // Calculate the requested movement
+    let moveX = dx;
+    let moveY = dy;
+
+    // Keep the legend inside the visible browser area
+    const rect = legendContainer.getBoundingClientRect();
+
+    moveX = Math.max(
+      -rect.left,
+      Math.min(moveX, window.innerWidth - rect.right),
+    );
+
+    moveY = Math.max(
+      -rect.top,
+      Math.min(moveY, window.innerHeight - rect.bottom),
+    );
+
+    legendOffsetX += moveX;
+    legendOffsetY += moveY;
+
+    legendContainer.style.transform = `translate(${legendOffsetX}px, ${legendOffsetY}px)`;
+
+    // Update the starting position for the next movement
+    legendDrag.startX = e.clientX;
+    legendDrag.startY = e.clientY;
+  });
+
+  function stopLegendDrag() {
+    legendDrag = null;
+  }
+
+  legendDragHandle.addEventListener("pointerup", stopLegendDrag);
+  legendDragHandle.addEventListener("pointercancel", stopLegendDrag);
 
   // Create visibility controls for configured GeoJSON layers
   const visibilityControls = document.createElement("div");
