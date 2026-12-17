@@ -1503,12 +1503,81 @@ async function checkFeedbackAvailability() {
   }
 }
 
-function openFeedbackForm(
+let feedbackAreaBoundaryPromise = null;
+
+async function loadFeedbackAreaBoundary() {
+  const areaConfig = window.MAP_CONFIG.feedbackArea;
+
+  if (!areaConfig?.boundaryFile) {
+    throw new Error("Feedback area boundaryFile is missing");
+  }
+
+  if ((areaConfig.bufferMeters ?? 0) !== 0) {
+    throw new Error("Boundary-only validation requires bufferMeters to be 0");
+  }
+
+  if (typeof window.FeedbackAreaGeometry?.containsPoint !== "function") {
+    throw new Error("Feedback area geometry helper is unavailable");
+  }
+
+  if (!feedbackAreaBoundaryPromise) {
+    feedbackAreaBoundaryPromise = fetch(areaConfig.boundaryFile, {
+      cache: "no-store",
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Could not load feedback boundary: ${response.status}`,
+          );
+        }
+
+        return response.json();
+      })
+      .catch((error) => {
+        feedbackAreaBoundaryPromise = null;
+        throw error;
+      });
+  }
+
+  return feedbackAreaBoundaryPromise;
+}
+
+async function isFeedbackLocationAllowed(latlng) {
+  if (window.MAP_CONFIG.feedbackArea?.enabled !== true) {
+    return true;
+  }
+
+  const boundary = await loadFeedbackAreaBoundary();
+
+  return window.FeedbackAreaGeometry.containsPoint(boundary, [
+    latlng.lng,
+    latlng.lat,
+  ]);
+}
+
+async function openFeedbackForm(
   latlng,
   properties = null,
   feedbackConfig = null,
   layerConfig = null,
 ) {
+  if (window.MAP_CONFIG.feedbackArea?.enabled === true) {
+    try {
+      const allowed = await isFeedbackLocationAllowed(latlng);
+
+      if (!allowed) {
+        closeFeedbackForm();
+        alert("Feedback location must be inside the configured boundary.");
+        return;
+      }
+    } catch (error) {
+      closeFeedbackForm();
+      console.error("Feedback area validation failed:", error);
+      alert("The feedback area could not be checked. Feedback cannot be opened.");
+      return;
+    }
+  }
+
   // Populate configured feedback dropdowns
   configureFeedbackSelects(layerConfig);
 

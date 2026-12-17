@@ -7,6 +7,7 @@ This guide documents `layers.json` for the Generic Leaflet Application. It refle
 - **`layers.json`** describes the GeoJSON layers: data sources, styles, legends, search, popups and layer-specific feedback mappings.
 - **`config.js`** controls application-wide settings, basemap selection and the feedback form's field IDs, labels, input types and dropdown sources.
 - **`app.js`** reads these settings and builds the map.
+- **`feedback-area.js`** supplies shared point-in-polygon checks for the browser and local server.
 - **`data/`** typically contains GeoJSON files and classification catalogues, although paths can point elsewhere if accessible to the browser.
 
 `layers.json` must be valid JSON: no comments, trailing commas or JavaScript expressions. Paths are resolved relative to the served page URL, not relative to `layers.json` itself.
@@ -266,24 +267,26 @@ Set `classificationDisplay` to `"inline"` to show the classification beside each
 
 The **form** belongs in `config.js`; the **actual GeoJSON attribute names** belong in `layers.json`.
 
-In `config.js`:
+For example, set `form.fields` in `config.js` like this after `MAP_CONFIG` has been defined:
 
 ```javascript
-{
-  id: "featureName",
-  type: "text",
-  label: "Road name",
-  source: "feature",
-  attribute: "name"
-},
-{
-  id: "existingClassification",
-  type: "text",
-  label: "Existing typology",
-  source: "feature",
-  attribute: "classification",
-  readOnly: true
-}
+window.MAP_CONFIG.feedback.form.fields = [
+  {
+    id: "featureName",
+    type: "text",
+    label: "Road name",
+    source: "feature",
+    attribute: "name",
+  },
+  {
+    id: "existingClassification",
+    type: "text",
+    label: "Existing typology",
+    source: "feature",
+    attribute: "classification",
+    readOnly: true,
+  },
+];
 ```
 
 In the corresponding layer in `layers.json`:
@@ -308,6 +311,30 @@ For another dataset, keep the form's logical mappings or change them deliberatel
 `"feedback": false` is used in the sample for layers that do not support feedback. The interaction code checks `layerConfig.feedback?.enabled` before attaching a feedback click action.
 
 **Privacy:** `showInPopup` is defined on form fields in `config.js`, not in `layers.json`. The local server must filter private fields from public GET responses; hiding a value in the browser alone is not security. The current local implementation treats only an explicit `showInPopup: false` as hidden, so review every new field before publishing feedback.
+
+### Geographic feedback restriction (`config.js`)
+
+`feedbackArea` is an optional top-level property of `window.MAP_CONFIG`, alongside `feedback` and `legend`. Add it to the existing object:
+
+```javascript
+window.MAP_CONFIG = {
+  // Keep the existing map, feedback and legend settings here.
+  feedbackArea: {
+    enabled: true,
+    boundaryFile: "data/Tweed_Shire_Boundary.geojson",
+    bufferMeters: 0,
+  },
+};
+```
+
+Replace the example path with a polygon GeoJSON file for your project. The boundary is read independently of map layers, visibility, viewport and zoom.
+
+- Set `enabled: true` to restrict feedback locations to the boundary; omit `feedbackArea` or set `enabled: false` to disable the restriction.
+- `bufferMeters` must currently be `0`. Non-zero buffers are not supported; the local Node.js server fails to start if an enabled restriction specifies a non-zero or invalid buffer.
+- When enabled, the browser checks a location before opening the feedback form. The local Node.js server independently checks submitted coordinates and returns HTTP `400` for locations outside the boundary, before writing feedback to CSV.
+- If an enabled boundary file is missing, outside the application directory, or invalid GeoJSON, the local server fails to start with an error.
+
+The client and local server use the shared point-in-polygon helper; points on the polygon boundary are treated as inside. The server check is essential because client-side validation can be bypassed. For a replacement API, see the deployment guidance.
 
 ## 12. Multiple layers and drawing order
 

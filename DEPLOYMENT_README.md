@@ -20,6 +20,7 @@ See [Main README](README.md) for local setup and [Layer Configuration Guide](LAY
 | `index.html` | Page structure | Required |
 | `styles.css` | Application and basemap-specific styling | Required |
 | `app.js` | Map, legend, search and feedback logic | Required |
+| `feedback-area.js` | Shared feedback boundary validation helper | Required |
 | `config.js` | Public browser configuration | Required |
 | `layers.json` | Layer configuration | Required |
 | `data/` | Referenced GeoJSON, catalogues and demonstration feedback | Include only referenced, approved files |
@@ -140,6 +141,12 @@ A production backend should:
 - Return suitable HTTP statuses (`400` for invalid input, `413` for oversized bodies, `429` for rate limits, `500` only for server errors).
 
 The local `server.js` provides basic field, coordinate, length and body-size validation, but its protections are not a complete production security design. Its local CSV writes are serialised only within that server process.
+
+#### Geographic feedback restriction
+
+The optional top-level `MAP_CONFIG.feedbackArea` setting selects the polygon GeoJSON boundary and currently requires `bufferMeters: 0`. When enabled, the browser checks locations before opening the form, and the local Node.js server checks them again before saving. Omitting the setting or setting `enabled: false` preserves the existing coordinate and field validation without a geographic boundary check.
+
+The local server requires an enabled boundary file to be valid and resolve within the application directory; an invalid file or non-zero buffer prevents startup. A replacement production API must independently load its trusted boundary configuration and polygon GeoJSON, apply equivalent point-in-polygon validation, and reject out-of-area submissions before storing them. Do not rely on the browser check or on a boundary path supplied by the request. Non-zero buffers are not currently supported.
 
 ### 5.3 `GET /feedback`
 

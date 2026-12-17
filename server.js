@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const vm = require("vm");
+const feedbackAreaGeometry = require("./feedback-area.js");
 
 // Start using start-webserver.ps1
 // The server address and port are controlled by HOST and PORT.
@@ -13,7 +14,7 @@ const PORT = Number(process.env.PORT || 3002);
 
 const websiteFolder = __dirname;
 
-function loadFeedbackFieldDefinitions() {
+function loadFeedbackConfiguration() {
   const configPath = path.join(__dirname, "config.js");
   const configCode = fs.readFileSync(configPath, "utf8");
 
@@ -26,16 +27,116 @@ function loadFeedbackFieldDefinitions() {
     timeout: 1000,
   });
 
-  const fields = context.window.MAP_CONFIG?.feedback?.form?.fields;
+  const mapConfig = context.window.MAP_CONFIG;
+  const fields = mapConfig?.feedback?.form?.fields;
 
   if (!Array.isArray(fields)) {
     throw new Error("Feedback field configuration is missing");
   }
 
-  return fields;
+  return {
+    fields,
+    feedbackArea: mapConfig.feedbackArea,
+  };
 }
 
-const feedbackFieldDefinitions = loadFeedbackFieldDefinitions();
+function isWithinDirectory(directory, filePath) {
+  const relativePath = path.relative(directory, filePath);
+
+  return (
+    relativePath === "" ||
+    (relativePath !== ".." &&
+      !relativePath.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relativePath))
+  );
+}
+
+function loadFeedbackBoundary(feedbackArea) {
+  if (feedbackArea == null) {
+    return null;
+  }
+
+  if (
+    typeof feedbackArea !== "object" ||
+    Array.isArray(feedbackArea) ||
+    (feedbackArea.enabled !== undefined &&
+      typeof feedbackArea.enabled !== "boolean")
+  ) {
+    throw new Error("Invalid feedbackArea configuration");
+  }
+
+  if (feedbackArea.enabled !== true) {
+    return null;
+  }
+
+  if (
+    typeof feedbackArea.boundaryFile !== "string" ||
+    feedbackArea.boundaryFile.trim() === ""
+  ) {
+    throw new Error(
+      "Invalid feedbackArea configuration: boundaryFile must be a non-empty path",
+    );
+  }
+
+  const bufferMeters = feedbackArea.bufferMeters ?? 0;
+
+  if (!Number.isFinite(bufferMeters) || bufferMeters !== 0) {
+    throw new Error(
+      "Invalid feedbackArea configuration: bufferMeters must be 0 because buffering is not supported",
+    );
+  }
+
+  const applicationRoot = fs.realpathSync(websiteFolder);
+  const configuredPath = path.resolve(
+    applicationRoot,
+    feedbackArea.boundaryFile,
+  );
+
+  if (!isWithinDirectory(applicationRoot, configuredPath)) {
+    throw new Error(
+      "Invalid feedbackArea configuration: boundaryFile must be inside the application directory",
+    );
+  }
+
+  let realBoundaryPath;
+
+  try {
+    realBoundaryPath = fs.realpathSync(configuredPath);
+  } catch (error) {
+    throw new Error(
+      `Could not resolve feedbackArea boundaryFile "${feedbackArea.boundaryFile}": ${error.message}`,
+      { cause: error },
+    );
+  }
+
+  if (!isWithinDirectory(applicationRoot, realBoundaryPath)) {
+    throw new Error(
+      "Invalid feedbackArea configuration: boundaryFile resolves outside the application directory",
+    );
+  }
+
+  try {
+    if (!fs.statSync(realBoundaryPath).isFile()) {
+      throw new Error("boundaryFile is not a regular file");
+    }
+
+    const boundary = JSON.parse(fs.readFileSync(realBoundaryPath, "utf8"));
+    feedbackAreaGeometry.validateBoundary(boundary);
+
+    return boundary;
+  } catch (error) {
+    throw new Error(
+      `Invalid feedbackArea boundary "${feedbackArea.boundaryFile}": ${error.message}`,
+      { cause: error },
+    );
+  }
+}
+
+const feedbackConfiguration = loadFeedbackConfiguration();
+const feedbackFieldDefinitions = feedbackConfiguration.fields;
+const feedbackBoundary = loadFeedbackBoundary(
+  feedbackConfiguration.feedbackArea,
+);
 
 const feedbackFile =
   process.env.FEEDBACK_FILE ||
@@ -299,6 +400,20 @@ const server = http.createServer((req, res) => {
         ) {
           res.writeHead(400);
           res.end("Invalid coordinates");
+          return;
+        }
+
+        if (
+          feedbackBoundary &&
+          !feedbackAreaGeometry.containsPoint(feedbackBoundary, [
+            longitude,
+            latitude,
+          ])
+        ) {
+          res.writeHead(400, {
+            "Content-Type": "text/plain",
+          });
+          res.end("Feedback location is outside the permitted area");
           return;
         }
 

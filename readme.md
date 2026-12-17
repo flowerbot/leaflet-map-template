@@ -23,6 +23,22 @@ to create your own mapping application.
   without conflicts between identical category names.
 
 
+### Feedback-area restriction (`config.js`)
+
+`feedbackArea` is an optional top-level setting in `config.js`, alongside `feedback` and `legend`. It is independent of layer visibility, map extent and zoom. This focused example shows the setting; merge it into the existing `window.MAP_CONFIG` object rather than replacing the rest of the configuration.
+
+```javascript
+window.MAP_CONFIG = {
+  feedbackArea: {
+    enabled: true,
+    boundaryFile: "data/Tweed_Shire_Boundary.geojson",
+    bufferMeters: 0,
+  },
+};
+```
+
+Set `boundaryFile` to a polygon GeoJSON file available to the application. With `enabled: true`, the browser prevents the feedback form opening outside the boundary, and the local Node.js server rejects out-of-area submissions. Currently, only `bufferMeters: 0` is supported. Omit `feedbackArea` or set `enabled: false` to disable the geographic restriction. A production API must enforce the same restriction server-side; browser validation alone can be bypassed.
+
 ### Legend controls
 
 The toolbar can hide or show the overall legend and restore its default layout. When enabled for a layer, its title and categorical legend groups can be collapsed independently. The overall state is saved in browser `localStorage`; individual layer and group states are saved when that layer is configured to remember them. **Restore defaults** expands the current legend and clears its saved collapse preferences without changing map settings.
@@ -38,6 +54,7 @@ Legend controls are configurable. See the [Layer Configuration Guide](LAYERS_CON
 | `index.html` | HTML structure and application interface |
 | `styles.css` | Application styling, including basemap-specific styles |
 | `app.js` | Leaflet mapping, layers, legends, search and feedback functionality |
+| `feedback-area.js` | Shared GeoJSON point-in-polygon validation for browser and server |
 | `config.js` | Application settings, basemap selection and feedback form definitions |
 | `layers.json` | GeoJSON sources, styling, classifications, legends and interactions |
 | `server.js` | Local Node.js feedback service for development and testing |
@@ -59,7 +76,7 @@ Legend controls are configurable. See the [Layer Configuration Guide](LAYERS_CON
 #### Requirements
 
 - A modern web browser (Edge, Chrome or Firefox).
-- The application files, including `index.html`, `app.js`, `styles.css`, `config.js`, `layers.json` and the required data files.
+- The application files, including `index.html`, `app.js`, `feedback-area.js`, `styles.css`, `config.js`, `layers.json` and the required data files.
 - Node.js if running the included local development server. Not required for static hosting.
 - A compatible backend API and secure storage if collecting feedback in a production environment. See the [Deployment Guide](DEPLOYMENT_README.md).
 
@@ -164,7 +181,7 @@ The application supports a local Node.js feedback service and a configurable API
 Example configuration in `config.js`:
 
 ```javascript
-feedback: {
+window.MAP_CONFIG.feedback = {
     enabled: true,
     mode: "local",
 
@@ -174,7 +191,7 @@ feedback: {
     },
 
     demoFile: "data/sample_feedback.json"
-}
+};
 ```
 
 #### Feedback validation and privacy

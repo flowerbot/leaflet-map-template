@@ -22,6 +22,12 @@ window.MAP_CONFIG = {
   },
 
   // FEEDBACK
+  feedbackArea: {
+    enabled: true,
+    boundaryFile: "data/Tweed_Shire_Boundary.geojson",
+    bufferMeters: 0,
+  },
+
   // change mode to "api" to send feedback to the API endpoint
   feedback: {
     enabled: true,
