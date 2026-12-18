@@ -329,12 +329,31 @@ window.MAP_CONFIG = {
 
 Replace the example path with a polygon GeoJSON file for your project. The boundary is read independently of map layers, visibility, viewport and zoom.
 
-- Set `enabled: true` to restrict feedback locations to the boundary; omit `feedbackArea` or set `enabled: false` to disable the restriction.
+- Set `enabled: true` to restrict feedback locations to the configured area; omit `feedbackArea` or set `enabled: false` to disable the restriction.
+- Configure exactly one area source: `boundaryFile` or `bounds`. Setting both or neither while enabled is an error.
 - `bufferMeters` must currently be `0`. Non-zero buffers are not supported; the local Node.js server fails to start if an enabled restriction specifies a non-zero or invalid buffer.
-- When enabled, the browser checks a location before opening the feedback form. The local Node.js server independently checks submitted coordinates and returns HTTP `400` for locations outside the boundary, before writing feedback to CSV.
+- When enabled, the browser checks a location before opening the feedback form. The local Node.js server independently checks submitted coordinates and returns HTTP `400` for locations outside the permitted area, before writing feedback to CSV.
 - If an enabled boundary file is missing, outside the application directory, or invalid GeoJSON, the local server fails to start with an error.
+- Invalid or incomplete bounds also prevent the local server from starting.
 
-The client and local server use the shared point-in-polygon helper; points on the polygon boundary are treated as inside. The server check is essential because client-side validation can be bypassed. For a replacement API, see the deployment guidance.
+Alternatively, use a rectangular extent when a polygon file is unavailable:
+
+```javascript
+window.MAP_CONFIG.feedbackArea = {
+  enabled: true,
+  bounds: {
+    north: -28.10,
+    south: -28.60,
+    west: 153.10,
+    east: 153.70,
+  },
+  bufferMeters: 0,
+};
+```
+
+The coordinates above are illustrative. Bounds are finite numeric degrees: latitude must be between `-90` and `90`, longitude between `-180` and `180`, `south` must be less than `north`, and `west` must be less than `east`. This supports ordinary non-wrapping rectangles, not extents that cross the antimeridian. Points on any edge or corner are included. A rectangle is less precise than an irregular polygon and permits locations throughout its full extent.
+
+The client and local server use the shared geometry helper, so both apply the same inclusion rules. The server check is essential because client-side validation can be bypassed. A replacement API must independently validate against the configured boundary or bounds; see the deployment guidance.
 
 ## 12. Multiple layers and drawing order
 

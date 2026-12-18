@@ -23,9 +23,21 @@ window.MAP_CONFIG = {
 
   // FEEDBACK
   feedbackArea: {
-    enabled: true,
-    boundaryFile: "data/Tweed_Shire_Boundary.geojson",
-    bufferMeters: 0,
+   enabled: true,
+   // Use either boundaryFile or bounds to define the feedback area.
+
+     boundaryFile: "data/Tweed_Shire_Boundary.geojson", 
+    
+    // Rectangle for local testing; use instead of boundaryFile.
+    // Comment out boundaryFile above before uncommenting these lines.
+    /* bounds: {
+       north: -28.30,
+       south: -28.36,
+       west: 153.42,
+       east: 153.50,
+     }, */
+     // Must be 0; non-zero buffering is not currently supported.
+      bufferMeters: 0, 
   },
 
   // change mode to "api" to send feedback to the API endpoint

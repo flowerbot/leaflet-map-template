@@ -37,7 +37,7 @@ window.MAP_CONFIG = {
 };
 ```
 
-Set `boundaryFile` to a polygon GeoJSON file available to the application. With `enabled: true`, the browser prevents the feedback form opening outside the boundary, and the local Node.js server rejects out-of-area submissions. Currently, only `bufferMeters: 0` is supported. Omit `feedbackArea` or set `enabled: false` to disable the geographic restriction. A production API must enforce the same restriction server-side; browser validation alone can be bypassed.
+Use either `boundaryFile` for a polygon GeoJSON file or `bounds` for a rectangular north/south/east/west extent. Configure exactly one. With `enabled: true`, the browser and local Node.js server enforce the selected area; rectangle edges are included. Currently, only `bufferMeters: 0` is supported. Omit `feedbackArea` or set `enabled: false` to disable the restriction. A production API must enforce the same rule server-side; browser validation alone can be bypassed. See the [Layer Configuration Guide](LAYERS_CONFIG_GUIDE.md) for the bounds format and limitations.
 
 ### Legend controls
 

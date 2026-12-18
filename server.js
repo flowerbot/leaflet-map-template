@@ -51,7 +51,7 @@ function isWithinDirectory(directory, filePath) {
   );
 }
 
-function loadFeedbackBoundary(feedbackArea) {
+function loadFeedbackAreaRestriction(feedbackArea) {
   if (feedbackArea == null) {
     return null;
   }
@@ -69,21 +69,22 @@ function loadFeedbackBoundary(feedbackArea) {
     return null;
   }
 
-  if (
-    typeof feedbackArea.boundaryFile !== "string" ||
-    feedbackArea.boundaryFile.trim() === ""
-  ) {
+  let areaType;
+
+  try {
+    areaType = feedbackAreaGeometry.validateFeedbackAreaConfig(feedbackArea);
+  } catch (error) {
     throw new Error(
-      "Invalid feedbackArea configuration: boundaryFile must be a non-empty path",
+      `Invalid feedbackArea configuration: ${error.message}`,
+      { cause: error },
     );
   }
 
-  const bufferMeters = feedbackArea.bufferMeters ?? 0;
-
-  if (!Number.isFinite(bufferMeters) || bufferMeters !== 0) {
-    throw new Error(
-      "Invalid feedbackArea configuration: bufferMeters must be 0 because buffering is not supported",
-    );
+  if (areaType === "bounds") {
+    return {
+      type: areaType,
+      bounds: feedbackArea.bounds,
+    };
   }
 
   const applicationRoot = fs.realpathSync(websiteFolder);
@@ -123,7 +124,10 @@ function loadFeedbackBoundary(feedbackArea) {
     const boundary = JSON.parse(fs.readFileSync(realBoundaryPath, "utf8"));
     feedbackAreaGeometry.validateBoundary(boundary);
 
-    return boundary;
+    return {
+      type: areaType,
+      boundary,
+    };
   } catch (error) {
     throw new Error(
       `Invalid feedbackArea boundary "${feedbackArea.boundaryFile}": ${error.message}`,
@@ -134,7 +138,7 @@ function loadFeedbackBoundary(feedbackArea) {
 
 const feedbackConfiguration = loadFeedbackConfiguration();
 const feedbackFieldDefinitions = feedbackConfiguration.fields;
-const feedbackBoundary = loadFeedbackBoundary(
+const feedbackAreaRestriction = loadFeedbackAreaRestriction(
   feedbackConfiguration.feedbackArea,
 );
 
@@ -403,13 +407,20 @@ const server = http.createServer((req, res) => {
           return;
         }
 
-        if (
-          feedbackBoundary &&
-          !feedbackAreaGeometry.containsPoint(feedbackBoundary, [
-            longitude,
-            latitude,
-          ])
-        ) {
+        const position = [longitude, latitude];
+        const feedbackLocationAllowed =
+          !feedbackAreaRestriction ||
+          (feedbackAreaRestriction.type === "bounds"
+            ? feedbackAreaGeometry.containsPointInBounds(
+                feedbackAreaRestriction.bounds,
+                position,
+              )
+            : feedbackAreaGeometry.containsPoint(
+                feedbackAreaRestriction.boundary,
+                position,
+              ));
+
+        if (!feedbackLocationAllowed) {
           res.writeHead(400, {
             "Content-Type": "text/plain",
           });

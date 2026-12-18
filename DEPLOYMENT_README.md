@@ -144,9 +144,11 @@ The local `server.js` provides basic field, coordinate, length and body-size val
 
 #### Geographic feedback restriction
 
-The optional top-level `MAP_CONFIG.feedbackArea` setting selects the polygon GeoJSON boundary and currently requires `bufferMeters: 0`. When enabled, the browser checks locations before opening the form, and the local Node.js server checks them again before saving. Omitting the setting or setting `enabled: false` preserves the existing coordinate and field validation without a geographic boundary check.
+The optional top-level `MAP_CONFIG.feedbackArea` setting can use either a polygon GeoJSON `boundaryFile` or rectangular `bounds` (`north`, `south`, `east`, and `west`). Configure exactly one when `enabled: true`. The browser checks locations before opening the form, and the local Node.js server checks them again before saving. Omitting the setting or setting `enabled: false` preserves existing coordinate and field validation without a geographic restriction.
 
-The local server requires an enabled boundary file to be valid and resolve within the application directory; an invalid file or non-zero buffer prevents startup. A replacement production API must independently load its trusted boundary configuration and polygon GeoJSON, apply equivalent point-in-polygon validation, and reject out-of-area submissions before storing them. Do not rely on the browser check or on a boundary path supplied by the request. Non-zero buffers are not currently supported.
+`bufferMeters` must be `0`; non-zero buffers are not supported. The local server fails to start if an enabled restriction has invalid bounds, an invalid boundary file, or both/neither area sources configured. The boundary file must resolve within the application directory. Rectangle limits are inclusive, use ordinary non-antimeridian-crossing extents, and may be less precise than an irregular polygon.
+
+A replacement production API must independently load its trusted boundary configuration and, when using a polygon, its GeoJSON. It must apply equivalent polygon or bounds validation and reject out-of-area submissions before storing them. Do not rely on the browser check or on a boundary path supplied by the request.
 
 ### 5.3 `GET /feedback`
 

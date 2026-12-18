@@ -1505,19 +1505,26 @@ async function checkFeedbackAvailability() {
 
 let feedbackAreaBoundaryPromise = null;
 
-async function loadFeedbackAreaBoundary() {
+async function loadFeedbackAreaRestriction() {
   const areaConfig = window.MAP_CONFIG.feedbackArea;
+  const geometry = window.FeedbackAreaGeometry;
 
-  if (!areaConfig?.boundaryFile) {
-    throw new Error("Feedback area boundaryFile is missing");
-  }
-
-  if ((areaConfig.bufferMeters ?? 0) !== 0) {
-    throw new Error("Boundary-only validation requires bufferMeters to be 0");
-  }
-
-  if (typeof window.FeedbackAreaGeometry?.containsPoint !== "function") {
+  if (
+    typeof geometry?.validateFeedbackAreaConfig !== "function" ||
+    typeof geometry.validateBoundary !== "function" ||
+    typeof geometry.containsPoint !== "function" ||
+    typeof geometry.containsPointInBounds !== "function"
+  ) {
     throw new Error("Feedback area geometry helper is unavailable");
+  }
+
+  const areaType = geometry.validateFeedbackAreaConfig(areaConfig);
+
+  if (areaType === "bounds") {
+    return {
+      type: areaType,
+      bounds: areaConfig.bounds,
+    };
   }
 
   if (!feedbackAreaBoundaryPromise) {
@@ -1533,13 +1540,20 @@ async function loadFeedbackAreaBoundary() {
 
         return response.json();
       })
+      .then((boundary) => {
+        geometry.validateBoundary(boundary);
+        return boundary;
+      })
       .catch((error) => {
         feedbackAreaBoundaryPromise = null;
         throw error;
       });
   }
 
-  return feedbackAreaBoundaryPromise;
+  return {
+    type: areaType,
+    boundary: await feedbackAreaBoundaryPromise,
+  };
 }
 
 async function isFeedbackLocationAllowed(latlng) {
@@ -1547,12 +1561,17 @@ async function isFeedbackLocationAllowed(latlng) {
     return true;
   }
 
-  const boundary = await loadFeedbackAreaBoundary();
+  const area = await loadFeedbackAreaRestriction();
+  const position = [latlng.lng, latlng.lat];
 
-  return window.FeedbackAreaGeometry.containsPoint(boundary, [
-    latlng.lng,
-    latlng.lat,
-  ]);
+  if (area.type === "bounds") {
+    return window.FeedbackAreaGeometry.containsPointInBounds(
+      area.bounds,
+      position,
+    );
+  }
+
+  return window.FeedbackAreaGeometry.containsPoint(area.boundary, position);
 }
 
 async function openFeedbackForm(
@@ -1567,7 +1586,7 @@ async function openFeedbackForm(
 
       if (!allowed) {
         closeFeedbackForm();
-        alert("Feedback location must be inside the configured boundary.");
+        alert("Feedback location must be inside the configured area.");
         return;
       }
     } catch (error) {

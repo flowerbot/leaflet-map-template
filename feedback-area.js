@@ -24,6 +24,114 @@
     }
   }
 
+  function validateBounds(bounds) {
+    if (
+      !bounds ||
+      typeof bounds !== "object" ||
+      Array.isArray(bounds)
+    ) {
+      throw new TypeError("Feedback area bounds must be an object");
+    }
+
+    const { north, south, east, west } = bounds;
+
+    if (
+      !Number.isFinite(north) ||
+      !Number.isFinite(south) ||
+      !Number.isFinite(east) ||
+      !Number.isFinite(west)
+    ) {
+      throw new TypeError(
+        "Feedback area bounds must include finite north, south, east, and west values",
+      );
+    }
+
+    if (north < -90 || north > 90 || south < -90 || south > 90) {
+      throw new TypeError(
+        "Feedback area latitude bounds must be between -90 and 90",
+      );
+    }
+
+    if (east < -180 || east > 180 || west < -180 || west > 180) {
+      throw new TypeError(
+        "Feedback area longitude bounds must be between -180 and 180",
+      );
+    }
+
+    if (south >= north) {
+      throw new TypeError("Feedback area south must be less than north");
+    }
+
+    if (west >= east) {
+      throw new TypeError("Feedback area west must be less than east");
+    }
+
+    return true;
+  }
+
+  function validateFeedbackAreaConfig(areaConfig) {
+    if (
+      !areaConfig ||
+      typeof areaConfig !== "object" ||
+      Array.isArray(areaConfig)
+    ) {
+      throw new TypeError("Feedback area configuration must be an object");
+    }
+
+    const hasBoundaryFile = Object.prototype.hasOwnProperty.call(
+      areaConfig,
+      "boundaryFile",
+    );
+    const hasBounds = Object.prototype.hasOwnProperty.call(
+      areaConfig,
+      "bounds",
+    );
+
+    if (hasBoundaryFile === hasBounds) {
+      throw new TypeError(
+        "Configure exactly one of feedbackArea.boundaryFile or feedbackArea.bounds",
+      );
+    }
+
+    const bufferMeters = areaConfig.bufferMeters ?? 0;
+
+    if (!Number.isFinite(bufferMeters) || bufferMeters !== 0) {
+      throw new TypeError(
+        "feedbackArea.bufferMeters must be 0 because buffering is not supported",
+      );
+    }
+
+    if (hasBoundaryFile) {
+      if (
+        typeof areaConfig.boundaryFile !== "string" ||
+        areaConfig.boundaryFile.trim() === ""
+      ) {
+        throw new TypeError(
+          "feedbackArea.boundaryFile must be a non-empty path",
+        );
+      }
+
+      return "boundaryFile";
+    }
+
+    validateBounds(areaConfig.bounds);
+    return "bounds";
+  }
+
+  function containsPointInBounds(bounds, position) {
+    validateBounds(bounds);
+    validatePosition(position);
+
+    const [longitude, latitude] = position;
+
+    return (
+      longitude >= bounds.west &&
+      longitude <= bounds.east &&
+      latitude >= bounds.south &&
+      latitude <= bounds.north
+    );
+  }
+
   function pointOnSegment(point, start, end) {
     const dx = end[0] - start[0];
     const dy = end[1] - start[1];
@@ -226,5 +334,11 @@
     });
   }
 
-  return { containsPoint, validateBoundary };
+  return {
+    containsPoint,
+    containsPointInBounds,
+    validateBounds,
+    validateBoundary,
+    validateFeedbackAreaConfig,
+  };
 });
